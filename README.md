@@ -52,6 +52,7 @@
 ## Database
 
 - MongoDB
+- Redis is used as an optional cache for frequently accessed short-link redirects. Set `REDIS_URL` to your Redis connection URL; without Redis, redirects continue to use MongoDB.
 
 ## Tools
 
@@ -69,3 +70,21 @@ Versioned API endpoints use the `/api/v1` prefix:
 - `/links` for API-key-based link creation
 
 Short links redirect from the root path (`/<short-code>`).
+
+## Run with Docker Compose
+
+Copy `server/.env.example` to `server/.env` and replace `JWT_SECRET` with a
+long, random value. Configure `BASE_URL` and `FRONTEND_URL` for your deployment.
+Then run `docker compose up --build`. The API listens on port 5000; MongoDB
+and Redis run on the private Compose network with persistent volumes.
+
+The API is available at `/healthz` for container health checks.
+
+## CI/CD
+
+GitHub Actions runs the server tests, client production build, and API Docker
+image build for pull requests to `main` and pushes to `main`. On pushes to
+`main` or version tags matching `v*`, it publishes the API image to GitHub
+Container Registry as `ghcr.io/ranjani-31/url-shortener-` with branch/tag and
+commit-SHA tags. The workflow delivers the container image; deploying it to a
+hosting provider is not configured.

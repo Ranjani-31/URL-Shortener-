@@ -23,7 +23,9 @@ const corsOptions = {
 };
 app.use(cors(corsOptions));
 
-
+app.get("/healthz", (req, res) => {
+  return res.status(200).json({ status: "ok" });
+});
 
 app.use("/", require("./routes"));
 

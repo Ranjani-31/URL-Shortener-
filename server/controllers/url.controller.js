@@ -3,6 +3,11 @@ const Click = require('../models/clickEvent.schema');
 const AppError = require('../utils/AppError');
 const  generateShortCode  = require('../utils/generateShortCode');
  const recordClick = require('../utils/recordClick');
+const {
+   getCachedRedirect,
+   cacheRedirect,
+   invalidateRedirect,
+} = require('../utils/redirectCache');
 const FREE_MONTHLY_LINK_LIMIT = 25;
 
  function serializeUrl(url) {
@@ -91,6 +96,7 @@ exports.updateUserUrl = async (req, res) => {
    url.expiresAt = nextExpiresAt;
    url.isActive = nextIsActive;
    await url.save();
+   await invalidateRedirect(url.shortCode);
 
    return res.status(200).json({
       status: "success",
@@ -115,6 +121,7 @@ exports.updateUserUrlStatus = async (req, res) => {
 
    url.isActive = isActive;
    await url.save();
+   await invalidateRedirect(url.shortCode);
 
    return res.status(200).json({
       status: "success",
@@ -133,6 +140,7 @@ exports.deleteUserUrl = async (req, res) => {
       throw new AppError("URL not found", 404);
    }
 
+   await invalidateRedirect(url.shortCode);
    await Click.deleteMany({ linkId: url._id, userId: req.user.id });
 
    return res.status(200).json({
@@ -144,25 +152,43 @@ exports.deleteUserUrl = async (req, res) => {
 exports.redirectUrl = async (req, res) => {
     const { shortCode } = req.params;
 
-    const url = await Url.findOne({
-        shortCode,
-        isActive: true,
-    });
+    let redirect = await getCachedRedirect(shortCode);
+    const cacheHit = Boolean(redirect);
 
-    if (!url) {
-        throw new AppError("URL not found", 404);
+    if (!redirect) {
+      const url = await Url.findOne({
+          shortCode,
+          isActive: true,
+      });
+
+      if (!url) {
+          throw new AppError("URL not found", 404);
+      }
+
+      redirect = {
+         linkId: url._id.toString(),
+         userId: url.userId.toString(),
+         originalUrl: url.originalUrl,
+         expiresAt: url.expiresAt ? url.expiresAt.toISOString() : null,
+      };
     }
 
-    if (url.expiresAt && url.expiresAt <= new Date()) {
+    if (redirect.expiresAt && new Date(redirect.expiresAt) <= new Date()) {
+        await invalidateRedirect(shortCode);
         throw new AppError("URL has expired", 410);
     }
-const clickData = {
-      linkId: url._id,
-      userId: url.userId,
+
+    if (!cacheHit) {
+      await cacheRedirect(shortCode, redirect);
+    }
+
+    const clickData = {
+      linkId: redirect.linkId,
+      userId: redirect.userId,
       userAgent: req.headers['user-agent'],
       referer: req.headers['referer'] || req.headers['referrer'],
       ip: req.ip,
     };
     recordClick(clickData);
-    return res.redirect(302, url.originalUrl);
+    return res.redirect(302, redirect.originalUrl);
 };

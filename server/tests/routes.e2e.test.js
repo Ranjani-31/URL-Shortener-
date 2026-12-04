@@ -37,6 +37,13 @@ describe("versioned API endpoints", () => {
     });
   });
 
+  test("serves the container health check", async () => {
+    const response = await request(app).get("/healthz");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: "ok" });
+  });
+
   test("rejects invalid registration payloads", async () => {
     const response = await request(app)
       .post("/api/v1/users/register")
