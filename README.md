@@ -67,9 +67,17 @@ Versioned API endpoints use the `/api/v1` prefix:
 - `/users` for registration, login, account details, and API keys
 - `/urls` for creating and managing links and analytics
 - `/payment` for Pro plan checkout and payment history
+- `/notifications` for authenticated notification management and real-time events
 - `/links` for API-key-based link creation
 
 Short links redirect from the root path (`/<short-code>`).
+
+Notification REST endpoints are available at `/api/notifications` (and under
+`/api/v1/notifications`). The authenticated `/events` endpoint streams live
+notifications over Server-Sent Events. Notifications are stored in MongoDB;
+click milestones are in-app only, while expiry, billing, and security alerts
+are also emailed when SMTP is configured with `SMTP_HOST`, `SMTP_FROM`, and
+the optional SMTP authentication settings in `server/.env`.
 
 ## Run with Docker Compose
 

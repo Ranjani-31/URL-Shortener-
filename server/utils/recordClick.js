@@ -3,6 +3,9 @@ const geoip = require('geoip-lite');
 const crypto = require('crypto');
 const Click = require('../models/clickEvent.schema');
 const Url = require('../models/url.schema');
+const { createNotification } = require('../services/notification.service');
+
+const CLICK_MILESTONES = [100, 1000, 10000];
 
 const recordClick = async ({ linkId,userId, userAgent, referer, ip }) => {
   try {
@@ -32,11 +35,23 @@ const recordClick = async ({ linkId,userId, userAgent, referer, ip }) => {
           .digest('hex')
       : null;
 
-    // 4. Save both the Click document and +1 on the Link document in parallel
-    await Promise.all([
+    // 4. Save the click and increment the count before checking for milestones.
+    const [, updatedUrl] = await Promise.all([
       Click.create({ linkId, userId, visitorHash, country, device, browser, referrer }),
-      Url.findByIdAndUpdate(linkId, { $inc: { clickCount: 1 } }),
+      Url.findByIdAndUpdate(linkId, { $inc: { clickCount: 1 } }, { new: true })
+        .select('clickCount shortCode'),
     ]);
+
+    if (updatedUrl && CLICK_MILESTONES.includes(updatedUrl.clickCount)) {
+      await createNotification({
+        userId,
+        eventId: `milestone:${linkId}:${updatedUrl.clickCount}`,
+        type: 'MILESTONE',
+        title: 'Click milestone reached',
+        message: `Your short link /${updatedUrl.shortCode} reached ${updatedUrl.clickCount.toLocaleString()} clicks.`,
+        linkId,
+      });
+    }
 
     console.log(`✅ Background analytics saved for link: ${linkId}`);
   } catch (error) {

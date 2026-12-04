@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const User = require("../models/user.schema");
 const Payment = require("../models/payment.schema");
 const AppError = require("../utils/appError");
+const { createNotification } = require("../services/notification.service");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -106,6 +107,16 @@ const verifyPayment = async (req, res, next) => {
       },
       { new: true }
     );
+
+    setImmediate(() => {
+      createNotification({
+        userId: req.user.id,
+        eventId: `payment:${razorpay_payment_id}`,
+        type: "BILLING",
+        title: "Payment receipt",
+        message: `Your payment of ${((paymentDetails?.amount ?? 49900) / 100).toFixed(2)} ${paymentDetails?.currency ?? "INR"} was successful. Your Pro plan is active.`,
+      }).catch((error) => console.error("Unable to create payment notification:", error));
+    });
 
     res.status(200).json({
       status: "success",

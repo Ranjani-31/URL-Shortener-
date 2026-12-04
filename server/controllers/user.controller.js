@@ -7,7 +7,7 @@ const MONTHLY_LINK_LIMIT = 25;
 
 function serializeUser(user, linksUsed) {
   return {
-  
+    _id: user._id,
     name: user.name,
     email: user.email,
     isGoogleConnected: Boolean(user.googleId),

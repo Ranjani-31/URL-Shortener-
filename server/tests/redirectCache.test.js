@@ -16,6 +16,7 @@ jest.mock("../utils/recordClick", () => jest.fn());
 
 const Url = require("../models/url.schema");
 const { redisClient } = require("../config/redis");
+const recordClick = require("../utils/recordClick");
 const { redirectUrl } = require("../controllers/url.controller");
 const {
   getCachedRedirect,
@@ -48,6 +49,42 @@ describe("redirect Redis cache", () => {
     expect(Url.findOne).not.toHaveBeenCalled();
     expect(redisClient.get).toHaveBeenCalledTimes(1);
     expect(res.redirect).toHaveBeenCalledWith(302, "https://example.com");
+  });
+
+  test("sends the redirect before scheduling click processing", async () => {
+    redisClient.get.mockResolvedValue(JSON.stringify({
+      linkId: "link-id",
+      userId: "user-id",
+      originalUrl: "https://example.com",
+      expiresAt: null,
+    }));
+    const scheduledTasks = [];
+    const setImmediateSpy = jest.spyOn(global, "setImmediate").mockImplementation((task) => {
+      scheduledTasks.push(task);
+      return 0;
+    });
+    const req = {
+      params: { shortCode: "cached" },
+      headers: {},
+      ip: "127.0.0.1",
+    };
+    const res = { redirect: jest.fn() };
+
+    try {
+      await redirectUrl(req, res);
+
+      expect(res.redirect).toHaveBeenCalledWith(302, "https://example.com");
+      expect(recordClick).not.toHaveBeenCalled();
+      expect(scheduledTasks).toHaveLength(1);
+
+      scheduledTasks[0]();
+      expect(recordClick).toHaveBeenCalledWith(expect.objectContaining({
+        linkId: "link-id",
+        userId: "user-id",
+      }));
+    } finally {
+      setImmediateSpy.mockRestore();
+    }
   });
 
   test("loads a cache miss from MongoDB and populates Redis", async () => {

@@ -189,6 +189,8 @@ exports.redirectUrl = async (req, res) => {
       referer: req.headers['referer'] || req.headers['referrer'],
       ip: req.ip,
     };
-    recordClick(clickData);
-    return res.redirect(302, redirect.originalUrl);
+    res.redirect(302, redirect.originalUrl);
+    setImmediate(() => {
+      recordClick(clickData);
+    });
 };

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import axios from "../../api/axios";
 import { useLinks } from "../dashboard/useLinks";
+import NotificationBell from "./NotificationBell";
 
 const pageNames = {
   "/dashboard": "Dashboard",
@@ -45,13 +46,7 @@ function Header() {
         </p>
       </div>
       <div className="flex items-center gap-3 sm:gap-5">
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700"
-        >
-          <Bell size={19} />
-        </button>
+        <NotificationBell userId={currentUser?._id} />
         <button
           type="button"
           onClick={() => navigate("/settings")}
