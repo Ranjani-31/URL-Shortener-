@@ -2,7 +2,7 @@ const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const User = require("../models/user.schema");
 const Payment = require("../models/payment.schema");
-const AppError = require("../utils/appError");
+const AppError = require("../utils/AppError");
 const { createNotification } = require("../services/notification.service");
 
 const razorpay = new Razorpay({

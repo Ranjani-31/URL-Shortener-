@@ -4,7 +4,7 @@ const connectDB = require('./config/db');
 const { connectRedis } = require('./config/redis');
 const { startNotificationWorker } = require('./workers/notification.worker');
 const PORT = process.env.PORT || 5000;
-console.log("Environment:", process.env.PORT);
+
 const startServer = async () => {
   try {
     await connectDB();
