@@ -1,8 +1,12 @@
+require("dotenv").config({
+  quiet: true,
+});
+
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const dns = require('dns');
 const cors = require('cors');
-require('dotenv').config();
+
 const notFound = require("./middlewares/notFound");
 
 
